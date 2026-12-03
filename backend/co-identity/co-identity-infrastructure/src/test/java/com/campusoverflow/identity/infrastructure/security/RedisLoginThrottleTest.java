@@ -13,11 +13,10 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
 /**
- * 登录限流的降级行为：Redis 可用时正常拦截，Redis 故障时放行而不是抛异常。
+ * 登录限流行为：Redis 可用时正常拦截；Redis 故障时按 fail-open 开关决定放行还是拒绝。
  *
- * <p>背景：限流原本直接在请求链路上调 Redis，Redis 一挂就抛
- * {@link RedisConnectionFailureException}，被全局异常处理器转成 500，
- * 结果是「一个可选的基础设施故障 = 全员无法登录」。
+ * <p>默认 fail-closed：Redis 故障视为已超限。原因是限流若在故障时无条件放行，
+ * 攻击者只要打挂 Redis 就能获得无限次密码尝试。本地开发在 application-dev.yml 显式开启 fail-open。
  */
 class RedisLoginThrottleTest {
 
@@ -25,14 +24,16 @@ class RedisLoginThrottleTest {
 
     private StringRedisTemplate redis;
     private ValueOperations<String, String> ops;
-    private RedisLoginThrottle throttle;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
         redis = mock(StringRedisTemplate.class);
         ops = mock(ValueOperations.class);
-        throttle = new RedisLoginThrottle(redis, MAX_FAILURES);
+    }
+
+    private RedisLoginThrottle throttle(boolean failOpen) {
+        return new RedisLoginThrottle(redis, MAX_FAILURES, failOpen);
     }
 
     @Test
@@ -40,7 +41,7 @@ class RedisLoginThrottleTest {
         when(redis.opsForValue()).thenReturn(ops);
         when(ops.get(anyString())).thenReturn(String.valueOf(MAX_FAILURES));
 
-        assertThat(throttle.isBlocked("alice")).isTrue();
+        assertThat(throttle(false).isBlocked("alice")).isTrue();
     }
 
     @Test
@@ -48,7 +49,7 @@ class RedisLoginThrottleTest {
         when(redis.opsForValue()).thenReturn(ops);
         when(ops.get(anyString())).thenReturn("2");
 
-        assertThat(throttle.isBlocked("alice")).isFalse();
+        assertThat(throttle(false).isBlocked("alice")).isFalse();
     }
 
     @Test
@@ -56,27 +57,36 @@ class RedisLoginThrottleTest {
         when(redis.opsForValue()).thenReturn(ops);
         when(ops.get(anyString())).thenReturn(null);
 
-        assertThat(throttle.isBlocked("alice")).isFalse();
+        assertThat(throttle(false).isBlocked("alice")).isFalse();
     }
 
+    /** 生产默认策略：Redis 故障时拒绝登录，否则「打挂 Redis」等于关闭暴力破解防护。 */
     @Test
-    void failsOpenWhenRedisIsDown() {
+    void failsClosedByDefaultWhenRedisIsDown() {
         when(redis.opsForValue()).thenThrow(new RedisConnectionFailureException("connection refused"));
 
-        assertThat(throttle.isBlocked("alice")).isFalse();
+        assertThat(throttle(false).isBlocked("alice")).isTrue();
+    }
+
+    /** 本地开发策略：未装 Redis 时放行，否则整个应用无法登录。 */
+    @Test
+    void failsOpenWhenExplicitlyEnabled() {
+        when(redis.opsForValue()).thenThrow(new RedisConnectionFailureException("connection refused"));
+
+        assertThat(throttle(true).isBlocked("alice")).isFalse();
     }
 
     @Test
     void recordingFailureDoesNotPropagateRedisError() {
         when(redis.opsForValue()).thenThrow(new RedisConnectionFailureException("connection refused"));
 
-        assertThatCode(() -> throttle.recordFailure("alice")).doesNotThrowAnyException();
+        assertThatCode(() -> throttle(false).recordFailure("alice")).doesNotThrowAnyException();
     }
 
     @Test
     void resetDoesNotPropagateRedisError() {
         when(redis.delete(anyString())).thenThrow(new RedisConnectionFailureException("connection refused"));
 
-        assertThatCode(() -> throttle.reset("alice")).doesNotThrowAnyException();
+        assertThatCode(() -> throttle(false).reset("alice")).doesNotThrowAnyException();
     }
 }
