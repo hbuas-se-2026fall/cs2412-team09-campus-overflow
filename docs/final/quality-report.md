@@ -1,11 +1,12 @@
-# 质量报告 · CampusOverflow（v1.1.0 → v1.2.0）
+# 质量报告 · CampusOverflow（v1.1.0 → v1.2.1）
 
 **生成日期**：2026-11-05
 **修订日期**：2026-11-12（测试数与 ArchUnit 规则口径对齐 `docs/reports/` 的 CI 采集数据）
 **再次修订**：2026-11-19（新增 v1.2.0 发布版的测试运行数据，v1.1.0 历史数据保留不动）
 **三次修订**：2026-11-26（把历史基线与当前口径分开标注：第三章加版本标签、第二章注明采集日期、第四章 CI 表注明 images 仅 main 执行、第六章评审数据改为实测统计）
-**修订依据**：`docs/reports/test-summary.md`（117 用例）、`docs/reports/coverage.md`（465/602 行）、`backend/co-bootstrap/.../architecture/ArchitectureTest.java`（8 条 `@ArchTest`）、v1.2.0 main CI 日志（122 用例）、develop CI 工件（123 用例）
-**对应 Release**：v1.1.0（历史统计）、v1.2.0（当前发布版统计）
+**四次修订**：2026-12-03（新增 v1.2.1 统计；v1.2.x 首次重新逐行采集领域层覆盖率）
+**修订依据**：`docs/reports/test-summary.md`（117 用例）、`docs/reports/coverage.md`（465/602 行）、`backend/co-bootstrap/.../architecture/ArchitectureTest.java`（8 条 `@ArchTest`）、v1.2.0 main CI 日志（122 用例）、develop CI 工件（123 用例）、v1.2.1 本地实测（130 用例，480/616 行）
+**对应 Release**：v1.1.0（历史统计）、v1.2.0（上一版统计）、v1.2.1（当前发布版统计）
 **CI 流水线**：GitHub Actions（backend / frontend / images 三 job）
 
 ## 版本数据对照
@@ -130,6 +131,31 @@ v1.2.0 发布合并到 main 后，后端 job 跑出 **122 个 Surefire 用例，
 运行记录：[develop run 44435279911](https://github.com/hbuas-se-2026fall/cs2412-team09-campus-overflow/actions/runs/44435279911)，后端与前端 job 均 success。
 这部分并入 v1.2.1（或下一次发布）后，发布版本的统计才会变成 123。
 
+### v1.2.1 补记（2026-12-03）
+
+v1.2.1 发布（PR #61，main `108ad7d`）前后在本地 JDK 21.0.13 上全量重跑：
+
+- Surefire **130 个**（24 个测试类），0 失败 0 错误 0 跳过
+- Failsafe **3 个**（`CampusOverflowFlowIT`），需 Testcontainers / Docker，本次未在本地跑；CI 上通过
+- 合计 133 次测试执行
+
+130 的构成：v1.2.0 的 122 → #49 自答拦截 +1 = 123 → #59 新增 `RedisLoginThrottleTest` 6 个 = 129 →
+#62 新增 `failsClosedByDefaultWhenRedisIsDown` 1 个 = **130**。
+
+**覆盖率首次在 v1.2.x 重新逐行采集**：领域层 **77.9%（480 / 616 行）**，
+
+| 模块 | 覆盖 / 总行 | 覆盖率 |
+|---|---|---:|
+| co-qa-domain | 184 / 225 | 81.8% |
+| co-discovery-domain | 70 / 89 | 78.7% |
+| co-identity-domain | 110 / 142 | 77.5% |
+| co-reputation-domain | 116 / 160 | 72.5% |
+| **合计** | **480 / 616** | **77.9%** |
+
+采集命令：`mvn -B clean test -DskipITs jacoco:report`（JDK 21），commit `108ad7d` / `3a63279` 结果一致。
+第二章的 77.2%（465 / 602）是 **v1.1.0 @ `3592134`** 的精确值，保留不动；
+引用覆盖率时请连同版本与采集日期一起写，两个数字分母不同，不可互相替代。
+
 
 ---
 
@@ -165,7 +191,7 @@ v1.2.0 发布合并到 main 后，后端 job 跑出 **122 个 Surefire 用例，
 | 分层约束 | `entities_live_in_infrastructure_layer` | `@Entity` 必须位于 `..infrastructure..`（对应 ADR-008 领域与持久化分离） |
 
 > FF 编号沿用 arc42 第 10 章的适应度函数编号；两条分层约束为独立补充规则，不占 FF 编号。
-> 8 条规则在 Surefire 中作为一个测试类（`ArchitectureTest`）统计，因此测试类数 23 中它只计 1 个。
+> 8 条规则在 Surefire 中作为一个测试类（`ArchitectureTest`）统计，因此测试类数 24 中它只计 1 个。
 
 ---
 
@@ -173,16 +199,18 @@ v1.2.0 发布合并到 main 后，后端 job 跑出 **122 个 Surefire 用例，
 
 | 课程要求 | 实际交付 | 状态 |
 |---------|---------|------|
-| 单元测试覆盖率 ≥ 70% | 领域层 77.2%（465/602 行，2026-10-29 采集，见第二章） | ✅ 达标 |
+| 单元测试覆盖率 ≥ 70% | 领域层 **77.9%**（480/616 行，2026-12-03 采集，v1.2.1，见第三章补记） | ✅ 达标 |
 | CI 持续集成全绿 | backend / frontend 在 push 与 PR 上全绿；images 仅 main 执行 | ✅ 达标 |
-| 代码评审 | 5 人全部参与，累计 **36 次评审**（① 8 / ② 12 / ③ 8 / ④ 3 / ⑤ 5），无自批；合并前需 ≥ 1 名非作者 Approve | ✅ 达标 |
+| 代码评审 | 5 人全部参与，累计 **49 次评审**（① 8 / ② 14 / ③ 14 / ④ 8 / ⑤ 5），无自批；合并前需 ≥ 1 名非作者 Approve | ✅ 达标 |
 | 架构约束可验证 | ArchUnit 8 条规则 CI 强制 | ✅ 达标 |
-| SonarQube 质量看板 | 全项目 32.8%（分母含 infrastructure / interfaces 等薄封装层）；课程门禁看领域层 77.2% | ✅ 领域层达标；全项目口径不适用于该门禁 |
+| SonarQube 质量看板 | 全项目 32.8%（分母含 infrastructure / interfaces 等薄封装层）；课程门禁看领域层 77.9% | ✅ 领域层达标；全项目口径不适用于该门禁 |
 
-> 评审统计口径：以 GitHub 各 PR 的 `reviewed-by` 记录为准，统计时间 2026-11-26。
-> 按人计数（① 8 / ② 12 / ③ 8 / ④ 3 / ⑤ 5）合计 36 次，`5 人全部参与` 成立；
-> **按 PR 去重统计**：同一 PR 若经历多轮评审（先 COMMIT 后 APPROVE、或多次提交）只计 1 次；
-> 若按提交记录计则为 **41 条**（差额 5 条来自同一 PR 内的多轮提交，例如先 COMMENT 再 APPROVE）。两个数不矛盾，引用时须写明口径。
+> 评审统计口径：以 GitHub 各 PR 的 `reviewed-by` 记录为准。**2026-12-03 复核值：49 次**（① 8 / ② 14 / ③ 14 / ④ 8 / ⑤ 5），复核人 ④ Twh743；
+> 2026-11-26 时点为 36 次（① 8 / ② 12 / ③ 8 / ④ 3 / ⑤ 5），之后新增 13 次，主要由 v1.2.1 发布期的评审补齐。
+> 两种口径都是 `5 人全部参与` 成立；
+> **按 PR 去重统计**：同一 PR 若经历多轮评审（先 COMMENT 后 APPROVE、或多次提交）只计 1 次；
+> 若按提交记录计（含 COMMENT 与 APPROVE）会多于 49 条；2026-11-26 时点的提交记录为 **41 条**（当时去重 36，差额来自同一 PR 的多轮提交）。
+> 本次复核未重新统计 2026-11-26 之后的提交记录条数，引用时须写明取的是哪个口径与哪个时点。
 > 但"每人审过其余所有人"并不成立（成员 ⑤ 的两个 PR 只有成员 ① 批过），因此不使用"环形评审"这一说法。
 > 机制层面的约束是：合并前必须至少有 1 名非作者的 Approve，且仓库 ruleset 禁止自批。
 

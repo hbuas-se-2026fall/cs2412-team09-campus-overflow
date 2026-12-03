@@ -34,7 +34,7 @@ services:
     # 不发布宿主机端口：只有同一 Compose 网络内的 backend 能访问
     volumes: ["mysql-data:/var/lib/mysql"]
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -53,9 +53,14 @@ services:
       - allkeys-lru
       - --requirepass
       - ${REDIS_PASSWORD:?公网部署必须设置 REDIS_PASSWORD}
+    # healthcheck 里用的是容器内的 $$REDIS_PASSWORD，必须在容器里存在，否则为空串
+    # → redis-cli -a "" 认证失败 → 永远 unhealthy → backend 的 depends_on 永远等不到
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?公网部署必须设置 REDIS_PASSWORD}
     volumes: ["redis-data:/data"]
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep -q PONG"]
+      # 密码加引号：含 $ / 空格 / 引号等特殊字符时不会被 shell 拆开；--no-auth-warning 少一行噪音
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 20
