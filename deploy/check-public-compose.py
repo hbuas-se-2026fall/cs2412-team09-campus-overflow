@@ -19,11 +19,12 @@
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
 
-COMPOSE = Path(__file__).resolve().parent / "docker-compose.public.yml"
+COMPOSE = Path(os.environ.get("CO_COMPOSE_PATH") or Path(__file__).resolve().parent / "docker-compose.public.yml")
 
 # 只允许对外发布的端口：web 的 80/443
 PUBLIC_PORTS = {"80", "443"}
@@ -66,11 +67,12 @@ def block(services: dict[str, list[str]], name: str) -> str:
 
 
 def main() -> int:
-    if not COMPOSE.exists():
-        print(f"找不到文件：{COMPOSE}")
+    compose = COMPOSE
+    if not compose.exists():
+        print(f"找不到文件：{compose}")
         return 1
 
-    text = COMPOSE.read_text(encoding="utf-8")
+    text = compose.read_text(encoding="utf-8")
     services = parse_services(text)
     problems: list[str] = []
 
@@ -86,6 +88,19 @@ def main() -> int:
         problems.append("redis 没有开启 --requirepass")
     if "${REDIS_PASSWORD:?" not in redis_block:
         problems.append("redis 的密码没有用 ${REDIS_PASSWORD:?} 强制注入")
+
+    # 健康检查里写的是容器内的 $$VAR，必须有对应的 environment 把值传进去，
+    # 否则容器里是空串，健康检查永远失败，依赖它的服务永远起不来（#53 踩过这个坑）
+    for name, lines in services.items():
+        body = "\n".join(lines)
+        if "healthcheck:" not in body:
+            continue
+        used = set(re.findall(r"\$\$([A-Z_][A-Z0-9_]*)", body))
+        for var in sorted(used):
+            if not re.search(rf"^\s+{var}:\s*\S", body, re.MULTILINE):
+                problems.append(
+                    f"{name} 的健康检查用了 $${var}，但该服务没有 environment.{var}（容器内会是空串）"
+                )
 
     for bad, why in (
         ("_dev_pwd", "残留开发默认口令"),
