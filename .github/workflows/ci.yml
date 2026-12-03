@@ -72,6 +72,10 @@ jobs:
       - name: 安装依赖
         working-directory: frontend
         run: npm install --no-audit --no-fund
+      # 之前只有本地 pre-commit 钩子跑 lint，CI 没纳入，导致"CI 绿了但代码不合规"的可能
+      - name: 代码检查（ESLint）
+        working-directory: frontend
+        run: npm run lint
       - name: 类型检查
         working-directory: frontend
         run: npm run typecheck

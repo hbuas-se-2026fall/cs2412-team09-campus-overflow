@@ -138,7 +138,7 @@ v1.2.0 发布合并到 main 后，后端 job 跑出 **122 个 Surefire 用例，
 | Job | 执行范围 | 状态 | 说明 |
 |-----|---------|------|------|
 | backend | push / PR 均执行 | ✅ 全绿 | 编译 → 单元测试 → ArchUnit → 覆盖率门禁 → 集成测试 |
-| frontend | push / PR 均执行 | ✅ 全绿 | npm install → typecheck → build（lint 只在本地 pre-commit 钩子跑，未进 CI） |
+| frontend | push / PR 均执行 | ✅ 全绿 | npm install → lint → typecheck → build（ESLint 启用零警告门禁） |
 | images | **仅 main 执行** | ⚠️ 只在 main 上跑 | 后端镜像 + 前端镜像构建。PR 与 develop 的 run 里该 job 是 `skipped`，**不是失败也不是通过**，引用"三个 Job 全绿"时须限定在 main |
 
 ### CI 质量门禁
