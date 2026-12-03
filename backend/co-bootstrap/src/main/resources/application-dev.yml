@@ -7,9 +7,17 @@
 #    RedisConnectionException，表现为「登录 500 / 服务器开小差了」。
 #    开发环境用 Tomcat 内存会话即可，重启后需重新登录，但功能完整。
 #    若本机有 Redis 且想验证会话共享，用 --spring.autoconfigure.exclude= 覆盖为空即可。
+# 3) 登录限流 fail-open：本机没有 Redis，若按默认的 fail-closed 会拒绝所有登录。
+#    生产环境不设此项，保持默认 fail-closed（Redis 故障时拒绝登录，
+#    避免攻击者通过打挂 Redis 绕过暴力破解防护）。
 server:
   port: 8080
 
 spring:
   autoconfigure:
     exclude: org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
+
+co:
+  security:
+    login-throttle:
+      fail-open: true
