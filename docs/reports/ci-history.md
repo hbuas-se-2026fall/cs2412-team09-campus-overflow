@@ -11,7 +11,7 @@
 | Job | 触发条件 | 内容 |
 |---|---|---|
 | **后端构建与验证** | push / PR | JDK 21，`mvn -B verify`：编译 → 全部单元测试 → JaCoCo 覆盖率门禁（四模块 ≥70%）→ ArchUnit 8 条规则 → 集成测试（Failsafe） |
-| **前端构建** | push / PR | Node 20，`npm install` → `npm run typecheck` → `npm run build`（**lint 目前只在本地 pre-commit 钩子里跑，未进 CI**） |
+| **前端构建** | push / PR | Node 20，`npm install` → `npm run lint` → `npm run typecheck` → `npm run build`（ESLint 启用 `--max-warnings 0` 零警告门禁） |
 | **容器镜像构建** | **仅 main** | `docker build` 后端与前端镜像，验证 Dockerfile 可用 |
 
 第三个 job 只在 main 上跑，所以 PR 的检查列表里通常只看到前两个——
