@@ -27,7 +27,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 # 2) 后端单独启动并带上演示数据（dev + demo 两个 profile 缺一不可）
 mvn spring-boot:run -pl co-bootstrap -Dspring-boot.run.profiles=dev,demo
 
-# 3) 浏览器端到端（合并 PR #66 后可用）
+# 3) 浏览器端到端（已在 develop 的 e2e/ 目录，依赖 dev+demo 起的后端）
 cd e2e && npm install && npx playwright install chromium && npm test
 
 # 4) 现场展示后端测试（JDK 21）
@@ -51,4 +51,4 @@ cd backend && mvn -B clean test -DskipITs jacoco:report
 2. **覆盖率**：领域层 77.9%（480/616 行），不是全项目覆盖率；全项目 SonarQube 口径为 32.8%，两者不可互换。
 3. **评审次数**：写成「截至 2026-12-09，共 54 次」（按 PR 维度去重）。这是个会变的数：12-08 为 53、12-03 为 49。不要把任何时点写成“当前值”，也不要拿更新的数去否定更早的数——都只是“截至某日”。
 4. **公网部署**：`docker-compose.public.yml` 只做过静态自检，**未在真实服务器验证**，不得表述为“已上线”。
-5. **E2E**：脚本在 PR #66，未接入 CI；引用时说明“本地手工执行”。
+5. **E2E**：已合入 develop（PR #66）；CI 里是 `workflow_dispatch` 手动触发，不随 push/PR 运行，Actions 上尚未实跑留档。答辩引用时以本地实测为准（2 passed，12.1s）。
