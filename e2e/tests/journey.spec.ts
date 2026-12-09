@@ -35,9 +35,19 @@ test('完整旅程：学生提问 → 另一学生回答 → 提问者采纳', a
   const studentA = await ctxA.newPage()
   await login(studentA, STUDENT_A)
 
-  // ---------- 2. 中文搜索能命中已有问题 ----------
+  // ---------- 2. 中文搜索确实在过滤（证伪式断言） ----------
+  // 只断言「列表里有条目」是空断言：首页默认就有列表，搜索完全失效也能通过。
+  // 改为检查「不该出现的条目必须消失」——搜索一旦不生效，旧列表还在，断言立刻红。
+  const beforeCount = await studentA.locator('.qlist li').count()
   await studentA.getByPlaceholder('搜索问题（支持中文全文检索）').fill('红黑树')
-  await expect(studentA.locator('.qlist li').first()).toBeVisible({ timeout: 20_000 })
+
+  await expect(
+    studentA.locator('.qlist li').filter({ hasNotText: '红黑树' }),
+  ).toHaveCount(0)
+
+  const afterCount = await studentA.locator('.qlist li').count()
+  expect(afterCount).toBeGreaterThan(0) // 不能把结果搜成空
+  expect(afterCount).toBeLessThan(beforeCount) // 必须真的筛掉了东西
 
   // ---------- 3. 学生 A 提问（带标签与课程） ----------
   await studentA.getByRole('link', { name: '我要提问' }).click()
