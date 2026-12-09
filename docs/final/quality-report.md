@@ -223,5 +223,5 @@ v1.2.1 发布（PR #61，main `108ad7d`）前后在本地 JDK 21.0.13 上全量�
 
 1. **SonarQube 全项目覆盖率偏低（32.8%）**：因为 infrastructure / interfaces / config 层代码量大但测试少。这是模块化单体的常见现象——domain 层是业务核心，测试集中在那里。
 2. **前端无单元测试**：前端以类型检查（TypeScript）+ 构建验证为准，未引入前端测试框架（v1.2 计划补 Vitest）。
-3. **E2E 测试尚未进入 CI**：浏览器端到端脚本已在 PR #66（`test/xing-ding-e2e-journey`）提交，覆盖登录 → 搜索 → 提问 → 回答 → 投票 → 采纳与排行榜声誉卡片；该脚本依赖 MySQL + 后端 8080 + 演示数据，**未接入 CI**，只在本地手工执行，执行结果须随答辩材料单独归档。
+3. **E2E 尚未随版本进入 main**：浏览器端到端脚本于 2026-12-09 由 PR #66 合入 **develop**（`e2e/`，2 条用例），develop 侧同时有 `.github/workflows/e2e.yml`——手动触发（`workflow_dispatch`），不挂 push/PR，尚未在 Actions 实跑留档；本报告对应的 v1.2.2（main @ `22aa683`）不含该目录。引用时须说明“在 develop、手动触发、未随提交自动执行”。
 4. **集成测试仅 3 个用例**：Testcontainers 覆盖了主链路（提问→回答→采纳→声誉），异常分支仍依赖应用层伪仓储测试兜底。
