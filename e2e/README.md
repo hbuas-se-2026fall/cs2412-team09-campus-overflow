@@ -76,6 +76,25 @@ expect(await studentA.locator('.qlist li').count()).toBeLessThan(beforeCount)
 - 串行执行（`workers: 1`），因为旅程之间有数据依赖。
 - 失败时会保留 trace / 截图 / 视频到 `test-results/`，可直接用于排查。
 
+## 补充用例：不依赖种子数据的三条旅程
+
+上面 `tests/journey.spec.ts` 走的是种子账号的主链路。另有两条文件补的是主链路覆盖不到的地方，
+它们**不用种子账号**，每次都现注册一个账号（`fixtures/app.ts` 的 `freshUser()`）：
+
+| 编号 | 文件 | 覆盖点 | 为什么需要 |
+|---|---|---|---|
+| E2E-06 | `tests/registration-and-session.spec.ts` | 注册 → 发布 → 列表首位 → 刷新仍在 | 注册是最容易被抽查的功能，而种子账号那条路走不到注册表单；刷新后仍在验证真的落库 |
+| E2E-07 | `tests/registration-and-session.spec.ts` | 退出 → 换账号登录 | 会话没清干净会带着上一个身份操作，主链路里看不出来 |
+| E2E-08 | `tests/accept-notification.spec.ts` | 采纳 → 回答者收到通知 | 采纳后的通知是异步投影，同步链路全绿也不代表投影没挂 |
+
+```bash
+npx playwright test tests/registration-and-session.spec.ts tests/accept-notification.spec.ts
+```
+
+**和主链路的关键差别**：这三条在任何库上都能跑，不需要 `dev,demo`。实测踩过：
+长期使用的开发库里 `2023001` 已被删除、而昵称「小明」被别的账号占用（重建会报 `ID-2002`），
+此时 `journey.spec.ts` 会挂在登录，而这三条照常通过。
+
 ## 在 CI 里跑（手动触发）
 
 E2E 需要完整栈，**不挂在 push / PR 上**，只在发布前手动跑：
