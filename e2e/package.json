@@ -1,0 +1,15 @@
+{
+  "name": "campus-overflow-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CampusOverflow 端到端测试：浏览器中的完整用户旅程",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}

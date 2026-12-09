@@ -1,0 +1,80 @@
+name: E2E (手动触发)
+
+# 端到端测试需要完整栈（MySQL + Redis + 后端 + 前端），启动成本高，
+# 因此不挂在 push / PR 上，只在发布前手动跑一次。
+#
+#   gh workflow run e2e.yml
+#   或在 Actions 页面点 "Run workflow"
+#
+# 这条流水线一旦长期没人跑，Playwright 与浏览器版本会悄悄腐化——
+# 所以 runbook 里同步写了「发布前必须手动跑一次」的要求。
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: '被测站点地址'
+        required: false
+        default: 'http://localhost'
+      keep_stack:
+        description: '结束后保留容器（排查用）'
+        type: boolean
+        default: false
+
+jobs:
+  e2e:
+    name: 端到端测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 启动完整栈（compose）
+        # compose 默认 SPRING_PROFILES=prod,demo —— demo 是必须的：
+        # 种子账号（2023001/2023002）与演示问题只由 DemoDataSeeder 写入，而它 @Profile("demo")
+        run: docker compose -f deploy/docker-compose.yml up -d --build
+
+      - name: 等待服务就绪
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost/api/v1/questions?page=1 > /dev/null; then
+              echo "服务已就绪（第 ${i} 次探测）"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::服务在 5 分钟内未就绪"
+          docker compose -f deploy/docker-compose.yml ps
+          docker compose -f deploy/docker-compose.yml logs --tail=100
+          exit 1
+
+      - name: 安装 Playwright 与浏览器
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: 运行端到端测试
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: ${{ inputs.base_url }}
+        run: npx playwright test
+
+      - name: 上传报告与失败现场
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+
+      - name: 停止容器并清理数据卷
+        if: always() && !inputs.keep_stack
+        run: docker compose -f deploy/docker-compose.yml down -v
