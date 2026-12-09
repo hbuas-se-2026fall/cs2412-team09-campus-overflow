@@ -5,8 +5,10 @@ import { defineConfig, devices } from '@playwright/test'
  *
  * 前置条件（测试脚本不负责启动后端）：
  *   1. MySQL 已启动
- *   2. 后端在 8080 运行（IDE 里 Run CampusOverflowApplication，或 java -jar ...）
- *   3. 数据库里有演示数据（dev profile 的 DemoDataSeeder）
+ *   2. 后端在 8080 运行，且**必须带 demo profile**：
+ *      `--spring.profiles.active=dev,demo`
+ *      只写 dev 不会执行 DemoDataSeeder，2023001 / 2023002 这两个账号不存在，登录必失败。
+ *   3. 数据库里有演示数据（同一 seeder 写入的问题与标签）
  *
  * 前端 dev server 会由下方 webServer 自动拉起；如果已经在跑则复用。
  */

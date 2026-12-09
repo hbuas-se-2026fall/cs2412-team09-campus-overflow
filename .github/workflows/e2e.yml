@@ -35,6 +35,8 @@ jobs:
           node-version: '20'
 
       - name: 启动完整栈（compose）
+        # compose 默认 SPRING_PROFILES=prod,demo —— demo 是必须的：
+        # 种子账号（2023001/2023002）与演示问题只由 DemoDataSeeder 写入，而它 @Profile("demo")
         run: docker compose -f deploy/docker-compose.yml up -d --build
 
       - name: 等待服务就绪

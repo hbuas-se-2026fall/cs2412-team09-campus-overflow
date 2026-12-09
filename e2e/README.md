@@ -7,8 +7,12 @@
 | 依赖 | 说明 |
 |---|---|
 | MySQL | 已启动（3306） |
-| 后端 | 8080 端口运行中，且已载入演示数据（`dev` profile 的 `DemoDataSeeder`） |
+| 后端 | 8080 运行中，**且必须带 `demo` profile**：`--spring.profiles.active=dev,demo` |
 | 浏览器 | Playwright 首次运行需 `npx playwright install chromium` |
+
+> ⚠️ **只写 `dev` 是不够的。** `DemoDataSeeder` 上标的是 `@Profile("demo")`——
+> 不带 `demo` 就不会写入 `2023001` / `2023002` 这两个账号，两条用例都会卡在登录。
+> 登录失败时测试会直接报「请确认后端以 dev,demo 启动」，不会让你对着超时猜。
 
 前端 dev server 会由 `playwright.config.ts` 的 `webServer` 自动拉起；已在运行则复用。
 
@@ -64,6 +68,8 @@ expect(await studentA.locator('.qlist li').count()).toBeLessThan(beforeCount)
 
 ## 注意
 
+- **依赖库里已有问题数据**：搜索用例要求「至少一条含关键词、至少一条不含」，
+  空库会让它失败——这不是缺陷，是没数据可测。用 `dev,demo` 启动即可获得种子数据。
 - **会写入真实数据**：每次运行创建一条标题带 `E2E-<时间戳>` 的问题，反复运行会累积。演示前如需干净数据，用空库重新 seed。
 - **不重试**（`retries: 0`）：旅程每跑一次就插一条数据，重试会让一次 `npm test` 出现两条；
   更重要的是，演示时「第一次红、重试才绿」说明系统不稳，只是被重试掩盖了。

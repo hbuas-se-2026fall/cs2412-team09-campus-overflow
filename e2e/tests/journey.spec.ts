@@ -4,14 +4,33 @@ const PASSWORD = 'Campus2026'
 const STUDENT_A = { username: '2023001', name: '小明' }
 const STUDENT_B = { username: '2023002', name: '小红' }
 
-/** 登录并断言成功（头部显示昵称）。 */
+/**
+ * 登录并断言成功（头部显示昵称）。
+ *
+ * 账号来自 `DemoDataSeeder`，它对 `@Profile("demo")` 生效——
+ * 后端必须用 `--spring.profiles.active=dev,demo` 启动（只写 dev 不会写入种子账号）。
+ * 登录失败时给出可执行的提示，而不是让断言干等 15 秒。
+ */
 async function login(page: Page, user: { username: string; name: string }) {
   await page.goto('/login')
   await page.getByPlaceholder('输入学号或工号').fill(user.username)
   await page.getByPlaceholder('输入密码').fill(PASSWORD)
   await page.locator('button.primary').click()
 
-  await expect(page).not.toHaveURL(/\/login/, { timeout: 20_000 })
+  try {
+    await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 })
+  } catch {
+    const err = await page
+      .locator('p.error')
+      .innerText()
+      .catch(() => '')
+    throw new Error(
+      `账号 ${user.username} 登录失败${err ? `：${err.trim()}` : '（页面未给出错误信息）'}。\n` +
+        `E2E 依赖 demo profile 写入的种子账号，请确认后端以 ` +
+        `--spring.profiles.active=dev,demo 启动（DemoDataSeeder 仅在 demo profile 生效）。`,
+    )
+  }
+
   await expect(page.getByText(user.name).first()).toBeVisible({ timeout: 20_000 })
 }
 
@@ -38,7 +57,10 @@ test('完整旅程：学生提问 → 另一学生回答 → 提问者采纳', a
   // ---------- 2. 中文搜索确实在过滤（证伪式断言） ----------
   // 只断言「列表里有条目」是空断言：首页默认就有列表，搜索完全失效也能通过。
   // 改为检查「不该出现的条目必须消失」——搜索一旦不生效，旧列表还在，断言立刻红。
+  await expect(studentA.locator('.qlist li').first()).toBeVisible() // 先等首屏列表渲染完
   const beforeCount = await studentA.locator('.qlist li').count()
+  expect(beforeCount).toBeGreaterThan(1) // 少于两条数据就没法证明"筛选"了任何东西
+
   await studentA.getByPlaceholder('搜索问题（支持中文全文检索）').fill('红黑树')
 
   await expect(
