@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>CampusOverflow 覆盖率报告索引</title>
+<style>
+ body{font-family:-apple-system,"Segoe UI",system-ui,"Microsoft YaHei",sans-serif;max-width:900px;margin:32px auto;padding:0 20px;color:#1f2328;line-height:1.6}
+ h1{font-size:24px;border-bottom:2px solid #2563eb;padding-bottom:8px}
+ table{border-collapse:collapse;width:100%;margin:16px 0}
+ th,td{border:1px solid #d0d7de;padding:8px 10px;font-size:14px}
+ th{background:#f6f8fa;text-align:left}
+ tr:nth-child(even) td{background:#fafbfc}
+ .summary{background:#f0f7ff;border-left:4px solid #2563eb;padding:12px 16px;margin:16px 0}
+ code{background:#f6f8fa;padding:1px 5px;border-radius:4px;font-size:13px}
+ .muted{color:#656d76;font-size:13px}
+</style></head><body>
+<h1>CampusOverflow 覆盖率报告（JaCoCo）</h1>
+<p class="muted">采集：2026-12-09 · JDK 21 · <code>mvn -B clean verify -DskipITs</code> · 分支 develop</p>
+
+<div class="summary">
+<b>领域层合计 480/616 行 = 77.9%</b>，
+门禁 <code>domain.coverage.minimum = 0.70</code>，四个领域模块均达标。
+</div>
+
+<h2>各模块行覆盖率</h2>
+<table>
+<tr><th>模块</th><th style="text-align:right">已覆盖行</th><th style="text-align:right">未覆盖行</th><th style="text-align:right">行覆盖率</th><th>门禁</th></tr>
+<tr><td><a href="co-qa-domain/index.html">co-qa-domain</a></td><td style="text-align:right">184</td><td style="text-align:right">41</td><td style="text-align:right"><b>81.8%</b></td><td>✔ 参与门禁</td></tr>
+<tr><td><a href="co-discovery-domain/index.html">co-discovery-domain</a></td><td style="text-align:right">70</td><td style="text-align:right">19</td><td style="text-align:right"><b>78.7%</b></td><td>✔ 参与门禁</td></tr>
+<tr><td><a href="co-identity-domain/index.html">co-identity-domain</a></td><td style="text-align:right">110</td><td style="text-align:right">32</td><td style="text-align:right"><b>77.5%</b></td><td>✔ 参与门禁</td></tr>
+<tr><td><a href="co-reputation-domain/index.html">co-reputation-domain</a></td><td style="text-align:right">116</td><td style="text-align:right">44</td><td style="text-align:right"><b>72.5%</b></td><td>✔ 参与门禁</td></tr>
+<tr><td><a href="co-discovery-application/index.html">co-discovery-application</a></td><td style="text-align:right">80</td><td style="text-align:right">48</td><td style="text-align:right"><b>62.5%</b></td><td>—</td></tr>
+<tr><td><a href="co-qa-application/index.html">co-qa-application</a></td><td style="text-align:right">115</td><td style="text-align:right">176</td><td style="text-align:right"><b>39.5%</b></td><td>—</td></tr>
+<tr><td><a href="co-reputation-application/index.html">co-reputation-application</a></td><td style="text-align:right">85</td><td style="text-align:right">154</td><td style="text-align:right"><b>35.6%</b></td><td>—</td></tr>
+<tr><td><a href="co-identity-infrastructure/index.html">co-identity-infrastructure</a></td><td style="text-align:right">24</td><td style="text-align:right">181</td><td style="text-align:right"><b>11.7%</b></td><td>—</td></tr>
+<tr><td><a href="co-shared-kernel/index.html">co-shared-kernel</a></td><td style="text-align:right">6</td><td style="text-align:right">54</td><td style="text-align:right"><b>10.0%</b></td><td>—</td></tr>
+<tr><td><a href="co-bootstrap/index.html">co-bootstrap</a></td><td style="text-align:right">0</td><td style="text-align:right">257</td><td style="text-align:right"><b>0.0%</b></td><td>—</td></tr>
+</table>
+
+<p class="muted">点击模块名进入 JaCoCo 明细（按包 → 类 → 方法 → 行逐级下钻）。
+只有 <code>-domain</code> 模块参与 70% 门禁；application / infrastructure / interfaces 层为薄封装，不参与判定。</p>
+
+<h2>门禁配置位置</h2>
+<p><code>backend/pom.xml</code> → <code>&lt;domain.coverage.minimum&gt;0.70&lt;/domain.coverage.minimum&gt;</code>，
+由 <code>jacoco-maven-plugin</code> 的 <code>check</code> 目标在 <code>verify</code> 阶段校验，不达标即构建失败。</p>
+</body></html>

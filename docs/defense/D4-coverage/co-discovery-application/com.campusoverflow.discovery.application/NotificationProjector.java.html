@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NotificationProjector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: application（用例编排）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.application</a> &gt; <span class="el_source">NotificationProjector.java</span></div><h1>NotificationProjector.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.application;
+
+import com.campusoverflow.discovery.domain.notification.MentionParser;
+import com.campusoverflow.discovery.domain.notification.Notification;
+import com.campusoverflow.discovery.domain.notification.NotificationRepository;
+import com.campusoverflow.discovery.domain.notification.NotificationType;
+import com.campusoverflow.identity.api.IdentityApi;
+import com.campusoverflow.identity.api.UserSummary;
+import com.campusoverflow.qa.api.QaQueryApi;
+import com.campusoverflow.qa.api.event.AnswerAcceptedEvent;
+import com.campusoverflow.qa.api.event.AnswerEndorsedEvent;
+import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
+import com.campusoverflow.qa.api.event.CommentPostedEvent;
+import com.campusoverflow.reputation.api.event.BadgeAwardedEvent;
+import com.campusoverflow.reputation.api.event.BountyAwardedEvent;
+import java.time.Instant;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 通知中心：把上游事件转换为站内通知。幂等键 (sourceEventId, recipientId)。 */
+@Component
+public class NotificationProjector {
+
+    private final NotificationRepository notifications;
+    private final IdentityApi identity;
+    private final QaQueryApi qa;
+
+<span class="fc" id="L29">    public NotificationProjector(NotificationRepository notifications, IdentityApi identity, QaQueryApi qa) {</span>
+<span class="fc" id="L30">        this.notifications = notifications;</span>
+<span class="fc" id="L31">        this.identity = identity;</span>
+<span class="fc" id="L32">        this.qa = qa;</span>
+<span class="fc" id="L33">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(AnswerSubmittedEvent e) {
+        // 提问者回答自己的问题：不给本人推送「你的问题收到新回答」。
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (e.questionAuthorId() == e.answerAuthorId()) {</span>
+<span class="fc" id="L40">            return;</span>
+        }
+<span class="fc" id="L42">        notify(e.questionAuthorId(), NotificationType.ANSWER_RECEIVED, &quot;你的问题收到新回答&quot;,</span>
+<span class="fc" id="L43">                link(e.questionId()), e.eventId(), e.occurredAt());</span>
+<span class="fc" id="L44">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(AnswerAcceptedEvent e) {
+<span class="fc" id="L49">        notify(e.answerAuthorId(), NotificationType.ANSWER_ACCEPTED, &quot;你的回答被采纳了&quot;,</span>
+<span class="fc" id="L50">                link(e.questionId()), e.eventId(), e.occurredAt());</span>
+<span class="fc" id="L51">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(AnswerEndorsedEvent e) {
+<span class="nc" id="L56">        notify(e.answerAuthorId(), NotificationType.ANSWER_ENDORSED, &quot;你的回答获得教师认证&quot;,</span>
+<span class="nc" id="L57">                link(e.questionId()), e.eventId(), e.occurredAt());</span>
+<span class="nc" id="L58">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(CommentPostedEvent e) {
+<span class="fc" id="L63">        String commenter = name(e.authorId());</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        String who = commenter == null ? &quot;有人&quot; : commenter;</span>
+        // MentionParser.extract 返回 LinkedHashSet（已按 @昵称去重），不会对同一人重复查询或通知。
+<span class="fc" id="L66">        MentionParser.extract(e.body()).forEach(mention -&gt;</span>
+<span class="fc" id="L67">                identity.findByDisplayName(mention).ifPresent(user -&gt; {</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">                    if (user.id() != e.authorId()) { // 评论 @ 到自己不推送</span>
+<span class="fc" id="L69">                        notify(user.id(), NotificationType.MENTIONED, who + &quot; 在评论中提到了你&quot;,</span>
+<span class="fc" id="L70">                                link(e.questionId()), e.eventId(), e.occurredAt());</span>
+                    }
+<span class="fc" id="L72">                }));</span>
+<span class="fc" id="L73">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(BountyAwardedEvent e) {
+<span class="nc" id="L78">        notify(e.winnerId(), NotificationType.BOUNTY_AWARDED, &quot;你获得了悬赏 &quot; + e.points() + &quot; 分&quot;,</span>
+<span class="nc" id="L79">                link(e.questionId()), e.eventId(), e.occurredAt());</span>
+<span class="nc" id="L80">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(BadgeAwardedEvent e) {
+        // 徽章挂在排行榜的「我的声誉」里，通知点进去要有去处；之前传 null 会让前端渲染时炸掉
+<span class="fc" id="L86">        notify(e.userId(), NotificationType.BADGE_AWARDED, &quot;你获得了徽章「&quot; + e.badgeName() + &quot;」&quot;,</span>
+<span class="fc" id="L87">                &quot;/leaderboard&quot;, e.eventId(), e.occurredAt());</span>
+<span class="fc" id="L88">    }</span>
+
+    private void notify(long recipientId, NotificationType type, String title, String link, String eventId,
+                        Instant at) {
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (notifications.exists(eventId, recipientId)) {</span>
+<span class="fc" id="L93">            return;</span>
+        }
+<span class="fc" id="L95">        notifications.save(Notification.create(recipientId, type, title, link, eventId, at));</span>
+<span class="fc" id="L96">    }</span>
+
+    private String name(long userId) {
+<span class="fc" id="L99">        return identity.findUser(userId).map(UserSummary::displayName).orElse(null);</span>
+    }
+
+    private String link(long questionId) {
+<span class="fc" id="L103">        return &quot;/questions/&quot; + questionId;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
