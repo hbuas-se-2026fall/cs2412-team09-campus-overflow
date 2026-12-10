@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AnswerCommandService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Q&amp;A 问答核心 :: application（用例编排）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.qa.application.command</a> &gt; <span class="el_source">AnswerCommandService.java</span></div><h1>AnswerCommandService.java</h1><pre class="source lang-java linenums">package com.campusoverflow.qa.application.command;
+
+import com.campusoverflow.identity.api.IdentityApi;
+import com.campusoverflow.qa.api.event.AnswerAcceptedEvent;
+import com.campusoverflow.qa.api.event.AnswerEndorsedEvent;
+import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
+import com.campusoverflow.qa.api.event.ContentDeletedEvent;
+import com.campusoverflow.qa.application.port.QuestionListCache;
+import com.campusoverflow.qa.domain.Answer;
+import com.campusoverflow.qa.domain.AnswerRepository;
+import com.campusoverflow.qa.domain.MarkdownBody;
+import com.campusoverflow.qa.domain.Question;
+import com.campusoverflow.qa.domain.QuestionRepository;
+import com.campusoverflow.shared.audit.AuditTrail;
+import com.campusoverflow.shared.domain.NotFoundException;
+import com.campusoverflow.shared.event.EventIds;
+import com.campusoverflow.shared.event.IntegrationEventPublisher;
+import com.campusoverflow.shared.security.Actor;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Objects;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 用例：提交 / 编辑 / 删除回答，采纳最佳答案，教师认证。 */
+@Service
+public class AnswerCommandService {
+
+    private final QuestionRepository questions;
+    private final AnswerRepository answers;
+    private final IdentityApi identity;
+    private final IntegrationEventPublisher events;
+    private final QuestionListCache listCache;
+    private final AuditTrail audit;
+    private final Clock clock;
+
+    public AnswerCommandService(QuestionRepository questions, AnswerRepository answers, IdentityApi identity,
+                                IntegrationEventPublisher events, QuestionListCache listCache, AuditTrail audit,
+<span class="fc" id="L39">                                Clock clock) {</span>
+<span class="fc" id="L40">        this.questions = questions;</span>
+<span class="fc" id="L41">        this.answers = answers;</span>
+<span class="fc" id="L42">        this.identity = identity;</span>
+<span class="fc" id="L43">        this.events = events;</span>
+<span class="fc" id="L44">        this.listCache = listCache;</span>
+<span class="fc" id="L45">        this.audit = audit;</span>
+<span class="fc" id="L46">        this.clock = clock;</span>
+<span class="fc" id="L47">    }</span>
+
+    @Transactional
+    public long submit(Actor actor, long questionId, String body) {
+<span class="fc" id="L51">        Question question = loadQuestion(questionId);</span>
+<span class="fc" id="L52">        question.ensureOpenForAnswers();</span>
+<span class="fc" id="L53">        Instant now = clock.instant();</span>
+<span class="fc" id="L54">        Answer answer = answers.save(Answer.submit(question, actor.userId(), MarkdownBody.ofAnswer(body), now));</span>
+        // 契约：仓储 save 必须回填 ID（后续事件与返回都要用它）；未回填时在此显式暴露，避免错误远离根因。
+<span class="fc" id="L56">        long answerId = Objects.requireNonNull(answer.id(), &quot;answers.save 必须回填回答 ID&quot;);</span>
+<span class="fc" id="L57">        questions.adjustAnswerCount(questionId, 1);</span>
+<span class="fc" id="L58">        events.publish(new AnswerSubmittedEvent(EventIds.next(), now, answerId, questionId, answer.authorId(),</span>
+<span class="fc" id="L59">                question.authorId(), question.title().value()));</span>
+<span class="fc" id="L60">        listCache.invalidateAll();</span>
+<span class="fc" id="L61">        return answerId;</span>
+    }
+
+    @Transactional
+    public void edit(Actor actor, long answerId, String body) {
+<span class="nc" id="L66">        Answer answer = loadAnswer(answerId);</span>
+<span class="nc" id="L67">        Question question = loadQuestion(answer.questionId());</span>
+<span class="nc" id="L68">        answer.edit(actor, canManageCourse(actor, question), MarkdownBody.ofAnswer(body), clock.instant());</span>
+<span class="nc" id="L69">        answers.save(answer);</span>
+        // qa-api 无 AnswerEditedEvent，除此处外没有别的失效途径，编辑后列表/详情缓存必须刷新到 TTL。
+<span class="nc" id="L71">        listCache.invalidateAll();</span>
+<span class="nc" id="L72">    }</span>
+
+    @Transactional
+    public void delete(Actor actor, long answerId) {
+<span class="nc" id="L76">        Answer answer = loadAnswer(answerId);</span>
+<span class="nc" id="L77">        Question question = loadQuestion(answer.questionId());</span>
+<span class="nc" id="L78">        answer.softDelete(actor, canManageCourse(actor, question), question.isAccepted(answerId), clock.instant());</span>
+<span class="nc" id="L79">        answers.save(answer);</span>
+<span class="nc" id="L80">        questions.adjustAnswerCount(answer.questionId(), -1);</span>
+<span class="nc" id="L81">        events.publish(new ContentDeletedEvent(EventIds.next(), clock.instant(), &quot;ANSWER&quot;, answerId,</span>
+<span class="nc" id="L82">                answer.questionId()));</span>
+<span class="nc" id="L83">        audit.record(&quot;ANSWER_DELETED&quot;, actor.userId(), &quot;ANSWER&quot;, String.valueOf(answerId),</span>
+<span class="nc" id="L84">                &quot;question=&quot; + answer.questionId());</span>
+<span class="nc" id="L85">        listCache.invalidateAll();</span>
+<span class="nc" id="L86">    }</span>
+
+    /** 场景 R-2：采纳最佳答案。状态变更与 Outbox 事件在同一事务提交；声誉结算异步进行。 */
+    @Transactional
+    public void accept(Actor actor, long questionId, long answerId) {
+<span class="fc" id="L91">        Question question = loadQuestion(questionId);</span>
+<span class="fc" id="L92">        Answer answer = loadAnswer(answerId);</span>
+<span class="fc" id="L93">        question.accept(answer, actor, canManageCourse(actor, question));</span>
+<span class="fc" id="L94">        questions.save(question);</span>
+<span class="fc" id="L95">        events.publish(new AnswerAcceptedEvent(EventIds.next(), clock.instant(), answerId, questionId,</span>
+<span class="fc" id="L96">                answer.authorId(), question.authorId(), actor.userId(), question.title().value()));</span>
+<span class="fc" id="L97">        audit.record(&quot;ANSWER_ACCEPTED&quot;, actor.userId(), &quot;QUESTION&quot;, String.valueOf(questionId),</span>
+                &quot;answer=&quot; + answerId);
+<span class="fc" id="L99">        listCache.invalidateAll();</span>
+<span class="fc" id="L100">    }</span>
+
+    @Transactional
+    public void endorse(Actor actor, long answerId) {
+<span class="nc" id="L104">        Answer answer = loadAnswer(answerId);</span>
+<span class="nc" id="L105">        Question question = loadQuestion(answer.questionId());</span>
+<span class="nc" id="L106">        answer.endorse(actor, canManageCourse(actor, question));</span>
+<span class="nc" id="L107">        answers.save(answer);</span>
+<span class="nc" id="L108">        events.publish(new AnswerEndorsedEvent(EventIds.next(), clock.instant(), answerId, question.id(),</span>
+<span class="nc" id="L109">                answer.authorId(), actor.userId(), question.title().value()));</span>
+<span class="nc" id="L110">        listCache.invalidateAll();</span>
+<span class="nc" id="L111">    }</span>
+
+    private Question loadQuestion(long id) {
+<span class="fc" id="L114">        return questions.findById(id)</span>
+<span class="pc" id="L115">                .orElseThrow(() -&gt; new NotFoundException(&quot;QA-4001&quot;, &quot;问题不存在&quot;));</span>
+    }
+
+    private Answer loadAnswer(long id) {
+<span class="fc" id="L119">        return answers.findById(id)</span>
+<span class="pc" id="L120">                .orElseThrow(() -&gt; new NotFoundException(&quot;QA-4002&quot;, &quot;回答不存在&quot;));</span>
+    }
+
+    private boolean canManageCourse(Actor actor, Question question) {
+<span class="fc" id="L124">        return identity.canManageCourse(actor.userId(), question.courseId());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
