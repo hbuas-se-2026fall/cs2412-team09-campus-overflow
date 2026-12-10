@@ -33,9 +33,9 @@
 
 ## 其余成员
 
-① ③ ⑤ 的 D8 仍在 `docs/defense/D8-个人贡献声明/` 下，尚未导出 PDF。**导出时同样需要去掉学号。**
+① ③ ⑤ 的 D8：③ 的 PDF 已在 #84 提交，① ⑤ 尚未导出。**导出时同样需要去掉学号。**
 
-导出命令（在 `e2e/` 下，需要 `npm install` 过）：
+导出命令（在 `e2e/` 下，需先 `npm install`）：
 
 ```bash
 node tools/md2pdf.mjs "../docs/defense/D8-个人贡献声明/D8-④-涂文昊.md" \
