@@ -16,8 +16,10 @@ import com.campusoverflow.qa.application.command.QuestionCommandService;
 import com.campusoverflow.qa.application.command.VoteService;
 import com.campusoverflow.qa.domain.TargetType;
 import com.campusoverflow.reputation.application.BountyService;
+import com.campusoverflow.reputation.api.ReputationApi;
 import com.campusoverflow.shared.security.Actor;
 import com.campusoverflow.shared.security.Role;
+import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,10 +49,11 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final VoteService votes;
     private final CommentService comments;
     private final BountyService bounties;
+    private final ReputationApi reputation;
 
     public DemoDataSeeder(IdentityApi identity, UserRegistrationService registration, AdminUserService admins,
                           CourseService courses, QuestionCommandService questions, AnswerCommandService answers,
-                          VoteService votes, CommentService comments, BountyService bounties) {
+                          VoteService votes, CommentService comments, BountyService bounties, ReputationApi reputation) {
         this.identity = identity;
         this.registration = registration;
         this.admins = admins;
@@ -60,6 +63,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.votes = votes;
         this.comments = comments;
         this.bounties = bounties;
+        this.reputation = reputation;
     }
 
     @Override
@@ -91,6 +95,9 @@ public class DemoDataSeeder implements ApplicationRunner {
         Actor hong = new Actor(hongId, "小红", Role.STUDENT);
         Actor gang = new Actor(gangId, "小刚", Role.STUDENT);
         List.of(mingId, hongId, gangId).forEach(id -> admins.verify(admin, id));
+        // 声誉账户由「用户注册」领域事件经发件箱异步投影，注册事务提交后才会出现；
+        // 发悬赏前必须等到账户就绪，否则 open() 会抛 NotFoundException。
+        awaitReputationAccounts(teacherId, taId, mingId, hongId, gangId);
 
         long courseId = courses.create(teacher, new CreateCourseCommand("CS2001", "数据结构", "2026-秋"));
         courses.join(ta, courseId);
@@ -255,7 +262,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 最容易打破的是“占有并等待”：申请锁之前先释放已持有的锁，或者用 `tryLock` 带超时。
                 我们当时的卡死就是嵌套加锁顺序不一致。
                 """);
-        answers.submit(ming, q9, """
+        answers.submit(gang, q9, """
                 优化器在函数结果上没法用 B+ 树的有序性。可以改成等价的区间条件，
                 比如把 `DATE(created_at) = '2026-12-09'` 写成 `created_at >= '2026-12-09' AND created_at < '2026-12-10'`。
                 """);
@@ -266,6 +273,31 @@ public class DemoDataSeeder implements ApplicationRunner {
         votes.cast(ming, TargetType.ANSWER, a6, 1);
 
         log.info("演示数据初始化完成：管理员 admin01 / 教师 T2001 / 助教 TA3001 / 学生 2023001-2023003，密码 {}", PASSWORD);
+    }
+
+    /**
+     * 等待异步投影出来的声誉账户就绪：发件箱中继每 500 ms 轮询一次，这里最多等 10 秒。
+     * 只在 demo profile 下执行，等待失败不抛异常，后续步骤失败时日志能看出因果。
+     */
+    private void awaitReputationAccounts(long... userIds) {
+        List<Long> ids = new ArrayList<>();
+        for (long id : userIds) {
+            ids.add(id);
+        }
+        long deadline = System.currentTimeMillis() + 10_000L;
+        while (System.currentTimeMillis() < deadline) {
+            if (reputation.reputations(ids).size() == ids.size()) {
+                log.info("声誉账户已就绪：{}", ids);
+                return;
+            }
+            try {
+                Thread.sleep(500L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+        log.warn("等待声誉账户就绪超时（10 秒），后续悬赏/投票可能失败");
     }
 
     /** 提问的简写封装：演示数据只关心标题、正文与标签。 */
