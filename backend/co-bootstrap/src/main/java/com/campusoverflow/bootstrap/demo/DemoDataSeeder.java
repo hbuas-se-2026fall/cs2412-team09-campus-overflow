@@ -21,8 +21,10 @@ import com.campusoverflow.shared.security.Actor;
 import com.campusoverflow.shared.security.Role;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -50,6 +52,10 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final CommentService comments;
     private final BountyService bounties;
     private final ReputationApi reputation;
+
+    /** 等待声誉账户投影的最长毫秒数；慢机器/冷启动可用配置调大，默认 10 秒。 */
+    @Value("${co.demo.reputation-wait-ms:10000}")
+    private long reputationWaitMs = 10_000L;
 
     public DemoDataSeeder(IdentityApi identity, UserRegistrationService registration, AdminUserService admins,
                           CourseService courses, QuestionCommandService questions, AnswerCommandService answers,
@@ -276,17 +282,22 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     /**
-     * 等待异步投影出来的声誉账户就绪：发件箱中继每 500 ms 轮询一次，这里最多等 10 秒。
-     * 只在 demo profile 下执行，等待失败不抛异常，后续步骤失败时日志能看出因果。
+     * 等待异步投影出来的声誉账户就绪：发件箱中继每 500 ms 轮询一次，默认最多等 10 秒
+     * （可用 {@code co.demo.reputation-wait-ms} 覆盖，慢机器/冷启动时不必改代码）。
+     *
+     * <p>超时直接抛 {@link IllegalStateException} 让启动失败：若只告警后继续，后面
+     * {@code bounties.open()} 会抛「声誉账户不存在」，日志把真实原因（中继没跑或投影失败）
+     * 掩盖成「账户不存在」，排查方向全错。demo profile 启动失败比演示中途炸掉更容易发现。
      */
     private void awaitReputationAccounts(long... userIds) {
         List<Long> ids = new ArrayList<>();
         for (long id : userIds) {
             ids.add(id);
         }
-        long deadline = System.currentTimeMillis() + 10_000L;
+        long deadline = System.currentTimeMillis() + reputationWaitMs;
         while (System.currentTimeMillis() < deadline) {
-            if (reputation.reputations(ids).size() == ids.size()) {
+            Map<Long, Integer> ready = reputation.reputations(ids);
+            if (ready.size() == ids.size()) {
                 log.info("声誉账户已就绪：{}", ids);
                 return;
             }
@@ -294,10 +305,14 @@ public class DemoDataSeeder implements ApplicationRunner {
                 Thread.sleep(500L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return;
+                throw new IllegalStateException("等待声誉账户就绪时线程被中断", e);
             }
         }
-        log.warn("等待声誉账户就绪超时（10 秒），后续悬赏/投票可能失败");
+        List<Long> missing = new ArrayList<>(ids);
+        missing.removeAll(reputation.reputations(ids).keySet());
+        log.error("等待声誉账户就绪超时（{} ms）：{} 未投影", reputationWaitMs, missing);
+        throw new IllegalStateException("发件箱中继未在 " + reputationWaitMs
+                + " ms 内投影出声誉账户，请检查 outbox relay 是否启用；未就绪用户：" + missing);
     }
 
     /** 提问的简写封装：演示数据只关心标题、正文与标签。 */
