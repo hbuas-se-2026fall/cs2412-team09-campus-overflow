@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReputationEventHandlers.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reputation 声誉与激励 :: application（用例编排）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.reputation.application</a> &gt; <span class="el_source">ReputationEventHandlers.java</span></div><h1>ReputationEventHandlers.java</h1><pre class="source lang-java linenums">package com.campusoverflow.reputation.application;
+
+import com.campusoverflow.identity.api.event.UserRegisteredEvent;
+import com.campusoverflow.qa.api.event.AnswerAcceptedEvent;
+import com.campusoverflow.qa.api.event.AnswerEndorsedEvent;
+import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
+import com.campusoverflow.qa.api.event.VoteCastEvent;
+import com.campusoverflow.reputation.domain.BadgePolicy;
+import com.campusoverflow.reputation.domain.BadgeType;
+import com.campusoverflow.reputation.domain.LedgerRepository;
+import com.campusoverflow.reputation.domain.ReputationAccount;
+import com.campusoverflow.reputation.domain.ReputationAccountRepository;
+import com.campusoverflow.reputation.domain.ReputationReason;
+import com.campusoverflow.reputation.domain.ReputationRulebook;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 订阅上游上下文的集成事件（由 OutboxRelay 在事务提交后投递，至少一次语义）。
+ * 每个处理器运行在自己的事务中，并通过账本唯一键 / 徽章存在性检查实现幂等。
+ */
+@Component
+public class ReputationEventHandlers {
+
+    private final ReputationAccountRepository accounts;
+    private final LedgerRepository ledger;
+    private final ReputationLedgerService ledgerService;
+    private final BadgeService badges;
+    private final BountyService bounties;
+    private final Clock clock;
+
+    public ReputationEventHandlers(ReputationAccountRepository accounts, LedgerRepository ledger,
+                                   ReputationLedgerService ledgerService, BadgeService badges,
+<span class="nc" id="L39">                                   BountyService bounties, Clock clock) {</span>
+<span class="nc" id="L40">        this.accounts = accounts;</span>
+<span class="nc" id="L41">        this.ledger = ledger;</span>
+<span class="nc" id="L42">        this.ledgerService = ledgerService;</span>
+<span class="nc" id="L43">        this.badges = badges;</span>
+<span class="nc" id="L44">        this.bounties = bounties;</span>
+<span class="nc" id="L45">        this.clock = clock;</span>
+<span class="nc" id="L46">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(UserRegisteredEvent e) {
+        // 开立声誉账户并发放初始悬赏积分（教师 1000，学生 0）
+<span class="nc bnc" id="L52" title="All 2 branches missed.">        if (accounts.findByUserId(e.userId()).isPresent()) {</span>
+<span class="nc" id="L53">            return;</span>
+        }
+<span class="nc" id="L55">        ReputationAccount account = ReputationAccount.open(e.userId(),</span>
+<span class="nc" id="L56">                ReputationRulebook.initialPoints(e.role()));</span>
+<span class="nc" id="L57">        accounts.save(account);</span>
+<span class="nc" id="L58">    }</span>
+
+    /** 场景 R-2 的异步后半段：采纳 → 回答者 +15 → 徽章 → 悬赏结算。 */
+    @EventListener
+    @Transactional
+    public void on(AnswerAcceptedEvent e) {
+<span class="nc" id="L64">        int delta = ReputationRulebook.acceptedDelta(e.answerAuthorId(), e.questionAuthorId());</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (delta != 0) {</span>
+<span class="nc" id="L66">            ledgerService.record(e.answerAuthorId(), e.eventId(), ReputationReason.ANSWER_ACCEPTED, delta, &quot;ANSWER&quot;,</span>
+<span class="nc" id="L67">                    e.answerId());</span>
+        }
+        // 采纳次数徽章：账本中 ANSWER_ACCEPTED 流水的条数即为被采纳次数（每次采纳记一笔）
+<span class="nc" id="L70">        long acceptedCount = ledger.countByUserAndReason(e.answerAuthorId(),</span>
+                ReputationReason.ANSWER_ACCEPTED);
+<span class="nc" id="L72">        BadgePolicy.forAcceptedCount(acceptedCount).forEach(badge -&gt; badges.grant(e.answerAuthorId(), badge));</span>
+
+        // 悬赏结算：问题采纳后，悬赏积分转给回答者
+<span class="nc" id="L75">        bounties.settleOnAccept(e.questionId(), e.answerId(), e.answerAuthorId(), e.eventId());</span>
+<span class="nc" id="L76">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(VoteCastEvent e) {
+        // 增量 = 新效果 − 旧效果（撤销与改投都能正确处理）
+<span class="nc" id="L82">        int delta = ReputationRulebook.voteDelta(e.oldValue(), e.newValue());</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        if (delta == 0) {</span>
+<span class="nc" id="L84">            return;</span>
+        }
+        // 自问自答不加分
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (e.voterId() == e.targetAuthorId()) {</span>
+<span class="nc" id="L88">            return;</span>
+        }
+
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        ReputationReason reason = &quot;QUESTION&quot;.equals(e.targetType())</span>
+<span class="nc" id="L92">                ? ReputationReason.QUESTION_VOTE</span>
+<span class="nc" id="L93">                : ReputationReason.ANSWER_VOTE;</span>
+
+<span class="nc" id="L95">        int applied = delta;</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (delta &gt; 0) {</span>
+            // 反作弊：每人每自然日（UTC）因被投票获得的正向声誉上限
+<span class="nc" id="L98">            int gainedToday = ledger.sumPositiveVoteDeltaSince(e.targetAuthorId(), startOfUtcDay());</span>
+<span class="nc" id="L99">            applied = ReputationRulebook.applyDailyCap(delta, gainedToday);</span>
+        }
+<span class="nc bnc" id="L101" title="All 2 branches missed.">        if (applied == 0) {</span>
+<span class="nc" id="L102">            return;</span>
+        }
+<span class="nc" id="L104">        ledgerService.record(e.targetAuthorId(), e.eventId(), reason, applied, e.targetType(), e.targetId());</span>
+<span class="nc" id="L105">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(AnswerSubmittedEvent e) {
+        // 「初来乍到」徽章：提交过回答即授予。grant 自身幂等（已拥有则忽略），重复事件不会重复授予。
+<span class="nc" id="L111">        badges.grant(e.answerAuthorId(), BadgeType.FIRST_ANSWER);</span>
+<span class="nc" id="L112">    }</span>
+
+    @EventListener
+    @Transactional
+    public void on(AnswerEndorsedEvent e) {
+        // 教师认证徽章：仅认证者本人不可自证
+<span class="nc bnc" id="L118" title="All 2 branches missed.">        if (e.endorserId() != e.answerAuthorId()) {</span>
+<span class="nc" id="L119">            badges.grant(e.answerAuthorId(), BadgeType.TEACHER_ENDORSED);</span>
+        }
+<span class="nc" id="L121">    }</span>
+
+    /** UTC 自然日零点：每日上限的统计起点。 */
+    private Instant startOfUtcDay() {
+<span class="nc" id="L125">        return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
