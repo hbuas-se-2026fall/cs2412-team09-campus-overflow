@@ -15,7 +15,7 @@
 | D5 | Git 协作报告 | [`D5-Git协作报告.md`](D5-Git协作报告.md) | ✅ 初稿完成 |
 | D6 | 演示脚本与录屏 | [`D6-演示脚本.md`](D6-演示脚本.md) | 🟡 脚本已归档，本轮补故障处理表；**备用录屏 MP4 未产出** |
 | D7 | 源码与部署说明 | 仓库根目录（[`docker-compose.yml`](../../docker-compose.yml)）+ [`docs/ops/runbook.md`](../ops/runbook.md) | 🟡 根目录一键启动入口已补（include `deploy/docker-compose.yml`，`docker compose config` 可解析出 mysql/redis/backend/web 四服务）；**缺最终标签 `v1.0-final`**（现只有 v1.0.0 / v1.1.0 / v1.2.0 / v1.2.1 / v1.2.2） |
-| D8 | 个人贡献声明 | [`D8-个人贡献声明/`](D8-个人贡献声明/) + [`D8-individual/`](D8-individual/) | 🟡 **md 5/5**（① 草稿已补，待填学号与签名）；公开版 PDF 只有 ② ③ ④，**① ⑤ 待导出** |
+| D8 | 个人贡献声明 | [`D8-个人贡献声明/`](D8-个人贡献声明/) + [`D8-individual/`](D8-individual/) | 🟡 **md 5/5**（① 草稿已补，待填学号与签名）；公开版 PDF **4/5**（② ③ ④ ⑤，各 3–4 页），**① 待导出** |
 | D9 | 同伴互评 | 教学平台（答辩后 24h 内） | ⬜ 未开始 |
 
 ## 与其他目录的关系
