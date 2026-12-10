@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant U as 浏览器
+    participant API as QuestionController
+    participant APP as QuestionCommandService
+    participant DB as MySQL
+
+    U->>API: POST /api/v1/questions {title, body, tags, courseId}
+    API->>APP: post(actor, command)
+    APP->>APP: 领域校验：标题长度、正文长度、标签 1–5 且去重
+    APP->>DB: INSERT qa_question + qa_question_tag（同一事务）
+    APP->>DB: INSERT outbox_event(QuestionPostedEvent)
+    Note over APP,DB: 事件载荷已含 plainText：Markdown 标记已剥离，截断 2000 字符
+    APP-->>API: questionId
+    API-->>U: 201 {id}

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant DB as MySQL(outbox_event)
+    participant RELAY as OutboxRelay
+    participant REP as ReputationEventHandlers
+    participant DIS as NotificationProjector
+
+    RELAY->>DB: 轮询 outbox_event（500ms，批量 100，最多 10 次重试）
+    RELAY->>REP: 投递 AnswerAcceptedEvent
+    REP->>DB: 校验 processed_event（eventId 幂等）
+    REP->>DB: 记 rep_ledger +15（自采纳为 0），按次数发徽章、结算悬赏
+    RELAY->>DIS: 投递同一事件
+    DIS->>DB: 写 dis_notification（通知回答者）
+    Note over RELAY,DIS: 至少一次投递，消费者按 eventId 去重，重复投递不会重复记账
