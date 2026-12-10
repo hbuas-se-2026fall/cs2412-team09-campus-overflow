@@ -1,0 +1,6 @@
+# 一键启动入口（模板 D7 要求根目录 docker-compose.yml）
+# 用法：docker compose up -d --build
+# 真实服务定义在 deploy/docker-compose.yml，这里用 include 引入，避免两份配置分叉。
+# 公网部署请改用 deploy/docker-compose.public.yml（见 docs/ops/runbook.md §5）。
+include:
+  - path: deploy/docker-compose.yml
