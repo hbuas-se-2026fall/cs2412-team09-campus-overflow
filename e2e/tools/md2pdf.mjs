@@ -23,6 +23,8 @@ if (!input || !output) {
 }
 
 const md = await readFile(input, 'utf8')
+// 页眉标题按文件名推导，避免每份材料都改脚本
+const docTitle = path.basename(input, '.md').replace(/^D(\d+)-/, 'D$1 · ')
 
 // 去掉文件开头的 H1（PDF 用页眉承载标题，避免与封面重复）
 const body = marked.parse(md, { gfm: true, breaks: false, headerIds: false, mangle: false })
@@ -133,10 +135,10 @@ await page.pdf({
   displayHeaderFooter: true,
   headerTemplate: `<div style="font-size:8pt;color:#888;width:100%;padding:0 18mm;
     font-family:'Microsoft YaHei';display:flex;justify-content:space-between;">
-    <span>CampusOverflow · D4 测试报告</span><span>Team 09</span></div>`,
+    <span>${docTitle}</span><span>CampusOverflow · Team 09</span></div>`,
   footerTemplate: `<div style="font-size:8pt;color:#888;width:100%;padding:0 18mm;
     font-family:'Microsoft YaHei';display:flex;justify-content:space-between;">
-    <span>v1.2.2 · 2026-12-10</span>
+    <span>公开版 · 2026-12-10</span>
     <span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
   margin: { top: '22mm', bottom: '18mm', left: '18mm', right: '18mm' },
 })
