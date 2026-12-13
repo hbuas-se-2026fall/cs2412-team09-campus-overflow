@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant DB as MySQL
+    participant RELAY as OutboxRelay
+    participant PROJ as SearchIndexProjector
+    participant IDX as dis_search_doc
+
+    RELAY->>PROJ: 投递 QuestionPostedEvent
+    PROJ->>DB: 校验 processed_event（eventId 幂等）
+    PROJ->>IDX: 写 title 与 plainText，ngram 全文索引供 MATCH ... AGAINST
+    Note over PROJ,IDX: 索引是派生数据：写失败不阻塞提问，重放事件可补齐

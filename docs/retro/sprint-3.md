@@ -1,6 +1,6 @@
 # Sprint 3 回顾纪要
 
-> 记录：② H-Canopy（SM）｜ 2026-10-27 ｜ Sprint 3（W11–W13）
+> 记录：② 邓博文（H-Canopy，PO）｜ 2026-10-27 ｜ Sprint 3（W11–W13）
 
 ## 一、本轮数字
 

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant U as 浏览器
+    participant API as AnswerController
+    participant APP as AnswerCommandService
+    participant DB as MySQL
+
+    U->>API: PUT /api/v1/questions/{qid}/accepted-answer {answerId}
+    API->>APP: accept(actor, qid, answerId)
+    APP->>APP: 校验：提问者本人或课程管理者、未被采纳过、答案属于该问题
+    APP->>DB: UPDATE qa_question SET accepted_answer_id=?
+    APP->>DB: INSERT outbox_event(AnswerAcceptedEvent)
+    Note over APP,DB: 业务变更与事件写入同一事务，要么都成功，要么都回滚
+    APP-->>API: 提交事务
+    API-->>U: 204 No Content
