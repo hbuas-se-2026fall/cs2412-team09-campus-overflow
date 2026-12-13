@@ -55,12 +55,23 @@ Sprint 4 的曲线停在 7 点，与结果表一致：W15 末仍有视频（5 �
 
 | 项 | 位置 |
 |---|---|
-| 在线看板 | https://github.com/orgs/hbuas-se-2026fall/projects/26 |
+| 在线看板 | https://github.com/orgs/hbuas-se-2026fall/projects/26（View 1） |
 | 列 | Backlog → Sprint Backlog → In Progress → In Review → Done |
 | 卡片 | 14 张，对应 US-01 ~ US-14 |
-| 字段 | Sprint（S1–S4） |
+| 字段 | Status（五档）、Linked pull requests、Sub-issues progress |
 
-**截图要求**：Board 视图，能看到五列与卡片分布；建议同时截一张 Table 视图（含 Milestone 列）。
+### 截图
+
+| 图 | 链接 | 说明 |
+|---|---|---|
+| Board 五列 | [`screenshots/board-kanban-20261213.png`](screenshots/board-kanban-20261213.png) | 抓取于 2026-12-13 17:50；分布：Backlog 2（US-14、US-12）、Sprint Backlog 0、In Progress 0、In Review 0、Done 12 |
+| Table 视图 | [`screenshots/board-table-20261213.png`](screenshots/board-table-20261213.png) | 同一时点；14 行全量，含 Status 与关联 PR（#50、#49） |
+
+两张图都是浏览器实际画面的屏幕截图（含地址栏与面包屑，可对时点），未经拼接或重绘。
+
+**看板保存的布局是 Table**；Board 五列那张是按同一视图加了布局参数渲染的：`https://github.com/orgs/hbuas-se-2026fall/projects/26/views/1?layout=board`。打开该链接即可看到与截图一致的 Board 画面——没有改 View 1 已保存的配置（页面上的布局切换属草稿，截完已 Discard）。
+
+看板现状与 README 其余部分一致：Backlog 里剩下 US-14（移动端适配）和 US-12（管理员封禁，Closed as not planned），其余 12 张卡片在 Done。
 
 ## 五、回顾改进措施及落实情况
 
