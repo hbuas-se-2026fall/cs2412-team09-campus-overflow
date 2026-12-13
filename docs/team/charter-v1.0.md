@@ -6,11 +6,13 @@
 
 | 编号 | GitHub | 角色 | 主要职责 |
 |---|---|---|---|
-| ① | huangjiasheng567 | PO + Dev | 产品优先级、Question/MarkdownBody/Reputation 领域与应用层 |
-| ② | H-Canopy | SM + Dev | 站会、看板、阻塞消除、Answer/Comment/Tags/Bounty/Badge |
+| ① | huangjiasheng567 | Dev | Question/MarkdownBody/Reputation 领域与应用层 |
+| ② | H-Canopy | PO + Dev | 产品优先级与验收口径；Answer/Comment/Tags/Bounty/Badge |
 | ③ | xing-ding | Dev + QA | Vote/Comment/BountyService/覆盖率门禁/review-checklist |
 | ④ | Twh743 | Dev + 前端 | 前端脚手架、页面、Postman、Notification/Discovery |
-| ⑤ | 1311948 | Dev | AnswerCommand/Notification/SearchIndex Projector |
+| ⑤ | 1311948 | SM + Dev | 站会、看板、阻塞消除、发布；AnswerCommand/Notification/SearchIndex Projector |
+
+> 2026-12-13 更正：此前把 ① 记为 PO、② 记为 SM，与团队实际分工不符，已按 ②=PO、⑤=SM、①③④=开发 修正。
 
 ## 2. 分支与提交纪律
 

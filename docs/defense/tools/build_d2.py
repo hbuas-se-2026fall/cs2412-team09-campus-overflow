@@ -270,8 +270,8 @@ _run(p, "校园问答平台", 22, False, RGBColor(0x55, 0x60, 0x74), font="Micro
 kv_table([
     ("团队编号", "09"),
     ("团队名称", "CampusOverflow"),
-    ("指导教师", "【待填】"),
-    ("专业班级", "【待填】"),
+    ("指导教师", "胡春阳"),
+    ("专业班级", "计科 2412"),
     ("仓库地址", "https://github.com/hbuas-se-2026fall/cs2412-team09-campus-overflow"),
     ("版本标签", "v1.0-final"),
     ("提交日期", "2026 年 12 月 13 日"),
