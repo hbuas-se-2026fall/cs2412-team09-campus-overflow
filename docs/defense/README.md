@@ -14,7 +14,7 @@
 | D4 | 测试报告 | [`D4-测试报告.md`](D4-测试报告.md) + [`D4-测试报告.pdf`](D4-测试报告.pdf) + [`D4-coverage/`](D4-coverage/index.html) | ✅ 八章齐全，PDF 11 页。模板 D 四条写法要求逐条落地：覆盖率**排除规则**、集成测试**数据隔离**、缺陷**四档分级 3/3/4/1**、E2E **连续 10 轮 × 5 条 = 50 次 0 失败**（#93 已补跑并改写结论） |
 | D5 | Git 协作报告 | [`D5-Git协作报告.md`](D5-Git协作报告.md) | ✅ 初稿完成（提交/PR/评审/分支模型 + 两次评审实际改动的复盘） |
 | D6 | 演示脚本与录屏 | [`D6-演示脚本.md`](D6-演示脚本.md) + `D6-演示录屏.mp4` | ✅ 脚本按录屏同一路径重写（6 分钟分镜 + 故障处理 + 检查清单）；备用录屏 **3 分 22 秒、1920×1080、带分步字幕**，按模板只交教学平台、不入库 |
-| D7 | 源码与部署说明 | 仓库根 [`docker-compose.yml`](../../docker-compose.yml) + [`docs/ops/runbook.md`](../ops/runbook.md) | ✅ 一键启动入口可解析出 mysql/redis/backend/web 四服务；发布标签 `v1.0-final` 打在 main 的发布提交上（见 CHANGELOG） |
+| D7 | 源码与部署说明 | 仓库根 [`docker-compose.yml`](../../docker-compose.yml) + [`docs/ops/runbook.md`](../ops/runbook.md) | ✅ 一键启动入口可解析出 mysql/redis/backend/web 四服务；发布标签 `v1.0-final` 打在 main 的发布提交上（见仓库 Releases / Tags） |
 | D8 | 个人贡献声明 | [`D8-个人贡献声明/`](D8-个人贡献声明/) + [`D8-individual/`](D8-individual/) | 🟡 **md 5/5、公开版 PDF 5/5**（均不写学号）；仅差 ① 打印后本人手签 |
 | D9 | 同伴互评 | 教学平台（答辩后 24h 内） | ⬜ 未开始 |
 

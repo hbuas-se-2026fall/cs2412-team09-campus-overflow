@@ -2,6 +2,7 @@
 """按《CampusOverflow 项目总结报告模板》(模板 B) 生成 D2 报告 DOCX。"""
 import os
 import copy
+import json
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
@@ -13,7 +14,15 @@ from PIL import Image
 TEMPLATE = r"C:\Users\NBPY\Doubao\templates-20261213\D1-D2模板.docx"
 WORK = r"C:\Users\NBPY\Doubao\d2-final-20261213"
 REPO = r"C:\Users\NBPY\IdeaProjects\campus-overflow-seeder\docs\defense"
-OUT = os.path.join(WORK, "D2-项目总结报告.docx")
+OUT = os.environ.get("D2_OUT") or os.path.join(WORK, "D2-项目总结报告.docx")
+# 学号属于个人信息，不写入公开仓库：仓库内的表格只列姓名/GitHub。
+# 需要交平台的含学号版本时，用 D2_SID_FILE 指向仓库外的一个 JSON（{"姓名": "学号"}），
+# 脚本会把学号列补回表格；仓库里不含任何学号数据。
+SID_FILE = os.environ.get("D2_SID_FILE") or ""
+SID = {}
+if SID_FILE and os.path.exists(SID_FILE):
+    with open(SID_FILE, encoding="utf-8") as f:
+        SID = json.load(f)
 
 INK = RGBColor(0x1F, 0x38, 0x64)
 SONG = "宋体"
@@ -285,13 +294,19 @@ _run(p, "文档信息", 16, True, INK, font="黑体", latin="Arial")
 p = doc.add_paragraph()
 p.paragraph_format.space_after = Pt(6)
 _run(p, "团队成员", 12, True)
-table(["序号", "学号", "姓名", "Scrum 角色", "GitHub 账号", "主要负责模块"],
-      [["1", "【待填】", "邓博文", "PO（产品负责人）", "H-Canopy", "需求与验收口径；Q&A 采纳与投票"],
-       ["2", "【待填】", "陈宇亨", "Scrum Master", "1311948", "过程与评审纪律；悬赏、排行榜、容器化与部署"],
-       ["3", "【待填】", "黄嘉胜", "开发者", "huangjiasheng567", "Q&A 提问与浏览；范围声明与材料归档"],
-       ["4", "【待填】", "涂齐辉", "开发者", "xing-ding", "教师认证、@ 提及、课程成员与角色"],
-       ["5", "【待填】", "涂文昊", "开发者 / QA", "Twh743", "中文检索、通知、移动端适配、测试与覆盖率"]],
-      widths=[1.1, 1.9, 1.85, 2.4, 3.35, 4.4], aligns=["c", "c", "c", "l", "l", "l"])
+MEMBERS = [["1", "邓博文", "PO（产品负责人）", "H-Canopy", "需求与验收口径；Q&A 采纳与投票"],
+           ["2", "陈宇亨", "Scrum Master", "1311948", "过程与评审纪律；悬赏、排行榜、容器化与部署"],
+           ["3", "黄嘉胜", "开发者", "huangjiasheng567", "Q&A 提问与浏览；范围声明与材料归档"],
+           ["4", "涂齐辉", "开发者", "xing-ding", "教师认证、@ 提及、课程成员与角色"],
+           ["5", "涂文昊", "开发者 / QA", "Twh743", "中文检索、通知、移动端适配、测试与覆盖率"]]
+if SID:
+    table(["序号", "学号", "姓名", "Scrum 角色", "GitHub 账号", "主要负责模块"],
+          [[r[0], SID.get(r[1], "—")] + r[1:] for r in MEMBERS],
+          widths=[1.0, 2.6, 1.8, 2.35, 3.3, 3.95], aligns=["c", "c", "c", "l", "l", "l"])
+else:
+    table(["序号", "姓名", "Scrum 角色", "GitHub 账号", "主要负责模块"],
+          MEMBERS,
+          widths=[1.0, 1.8, 2.5, 3.4, 4.3], aligns=["c", "c", "l", "l", "l"])
 
 p = doc.add_paragraph()
 p.paragraph_format.space_before = Pt(10)
@@ -730,7 +745,7 @@ table(["术语", "解释"],
        ["软删除", "不真删数据，只写 deleted_at，查询时过滤"]],
       widths=[3.0, 12.2], aligns=["l", "l"])
 
-h1("附录 B　团队 AI 工具使用汇总")
+h1("附录 B　团队 AI 工具使用汇总", page_break=False)
 caption("表 B-1　AI 工具使用汇总")
 table(["工具", "使用场景", "使用成员", "涉及模块或 PR", "人工验证方式"],
       [["豆包 / AI 编程助手", "文档校对与格式统一、答辩材料结构梳理", "全体", "docs/defense/ 下的 D1–D8 材料", "逐条对照仓库数据核对，数字以 git 与 Actions 记录为准"],
