@@ -124,7 +124,7 @@ line(tf, "按课程组织的校园问答平台", 32, True, WHITE, first=True)
 tf = textbox(s, 1.1, 4.05, 11.2, 0.5)
 line(tf, "模块化单体 · DDD 四个限界上下文 · Scrum 五段迭代", 22, False, RGBColor(0xC9, 0xD5, 0xEA), first=True)
 tf = textbox(s, 1.1, 4.95, 11.2, 1.4)
-line(tf, "黄嘉胜（PO） · H-Canopy（SM） · 涂齐辉 · Twh743 · 1311948", 22, False, WHITE, first=True, space_after=6)
+line(tf, "邓博文（PO） · 陈宇亨（SM） · 黄嘉胜 · 涂齐辉 · 涂文昊", 22, False, WHITE, first=True, space_after=6)
 line(tf, "仓库：github.com/hbuas-se-2026fall/cs2412-team09-campus-overflow", 20, False, RGBColor(0x9A, 0xB8, 0xFF), space_after=6)
 line(tf, "2026 年 12 月 · 答辩", 20, False, RGBColor(0x9A, 0xB8, 0xFF))
 
@@ -143,11 +143,11 @@ line(tf, "没做的 US-12 是主动砍的：缺审计闭环，宁可缺，也不
 # 03 团队与分工 -----------------------------------------------------------
 s = prs.slides.add_slide(blank)
 chrome(s, 3, "02 团队", "5 人 5 个方向，每人都有代码、测试和评审", who="①")
-rows = [("黄嘉胜 ①", "PO · 需求口径", "提问、浏览、范围声明", "#1 #6 #91"),
-        ("H-Canopy ②", "SM · Q&A 领域", "采纳、投票、过程记录", "#4 #23 #74"),
+rows = [("邓博文 ②", "PO · Q&A 领域", "采纳、投票、过程记录", "#4 #23 #74"),
+        ("陈宇亨 ⑤", "SM · 交付节奏", "悬赏、排行榜、容器化", "#17 #63 #89"),
+        ("黄嘉胜 ①", "开发 · 需求口径", "提问、浏览、范围声明", "#1 #6 #91"),
         ("涂齐辉 ③", "开发", "教师认证、@ 提及、课程成员", "#3 #81 #93"),
-        ("Twh743 ④", "开发 · QA", "中文检索、通知、移动端", "#8 #71 #78"),
-        ("1311948 ⑤", "开发 · 部署", "悬赏、排行榜、容器化", "#17 #63 #89")]
+        ("涂文昊 ④", "开发 · QA", "中文检索、通知、移动端", "#8 #71 #78")]
 top = 1.92
 for i, (who, role, mod, prs_) in enumerate(rows):
     y = top + i * 0.86
